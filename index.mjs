@@ -720,6 +720,10 @@ const UA_MIN_VERSIONS = {
 // 「Claude Code 跨协议调用」并拒绝，所以 OpenAI 线上永不透传。
 const OPENAI_WIRE_DENIED_UA_TOKENS = new Set(["claude-cli", "claude-code"])
 
+// 站点已从白名单里撤掉的客户端身份：透传只会白吃一个 403，
+// 所以上路前就换成本插件的 Codex 身份（UA + 指纹一起写）。
+const RETIRED_UA_TOKENS = new Set(["hermes", "hermes-agent"])
+
 function uaVersion(ua) {
   if (!ua) return null
   const slash = ua.indexOf("/")
@@ -756,6 +760,8 @@ function pickUserAgent(current, override) {
   if (isCodexHeadlessUa(current)) return DEFAULT_UA
   // 协议专用身份：只走自家端点，OpenAI 线上换掉。
   if (OPENAI_WIRE_DENIED_UA_TOKENS.has(token)) return DEFAULT_UA
+  // 站点已停用的客户端（Hermes 等）：不再透传，直接用 Codex 身份。
+  if (RETIRED_UA_TOKENS.has(token)) return DEFAULT_UA
   if (!uaPassesVersionGate(token, current)) return DEFAULT_UA
   return current
 }
